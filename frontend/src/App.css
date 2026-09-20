@@ -1,5 +1,40 @@
 :root {
 
+  /* Backgrounds (light, default) */
+  --bg-void: #f5f7fb;
+  --bg-surface: #ffffff;
+  --bg-surface-2: #eef1f6;
+  --bg-surface-3: #e3e8f0;
+
+  /* Borders */
+  --border-line: #dbe4ef;
+  --border-hover: rgba(91,93,240,.35);
+
+  /* Text */
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+
+  /* Accent */
+  --accent: #5b5df0;
+  --accent-2: #7c6df2;
+  --accent-3: #a78bfa;
+  --accent-bg: rgba(91,93,240,.10);
+  --accent-border: rgba(91,93,240,.35);
+
+  /* Glow */
+  --accent-glow: rgba(91,93,240,.25);
+  --accent-soft: rgba(91,93,240,.10);
+
+  /* Status */
+  --success: #16a34a;
+  --danger: #dc2626;
+  --warning: #d97706;
+
+}
+
+[data-theme="dark"] {
+
   /* Backgrounds */
   --bg-void: #050507;
   --bg-surface: #111114;
@@ -19,6 +54,8 @@
   --accent: #b155ff;
   --accent-2: #d946ef;
   --accent-3: #ec4899;
+  --accent-bg: rgba(177,85,255,.12);
+  --accent-border: rgba(177,85,255,.35);
 
   /* Glow */
   --accent-glow: rgba(177,85,255,.35);
@@ -230,7 +267,7 @@ h1{
 
     letter-spacing:-1px;
 
-    color:white;
+    color:var(--text-primary);
 
     text-shadow:
         0 0 18px rgba(177,85,247,.18);

@@ -86,7 +86,7 @@ List the three most important improvements developers should implement first.
 
     try:
         response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model="openai/gpt-oss-120b",
             max_tokens=800,
             messages=[{"role": "user", "content": prompt}]
         )

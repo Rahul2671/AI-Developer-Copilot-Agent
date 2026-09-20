@@ -95,7 +95,7 @@ Keep the explanation concise, technical, and easy for another developer to under
 
     try:
         response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model="openai/gpt-oss-120b",
             max_tokens=700,
             messages=[{"role": "user", "content": prompt}]
         )

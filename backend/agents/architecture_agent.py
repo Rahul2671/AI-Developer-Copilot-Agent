@@ -44,7 +44,7 @@ Keep it concise and accurate to what's actually shown above -- do not invent com
 
     try:
         response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model="openai/gpt-oss-120b",
             max_tokens=600,
             messages=[{"role": "user", "content": prompt}]
         )
@@ -89,7 +89,7 @@ For each file, write ONE short line describing its purpose. Then write a 2-3 sen
 
     try:
         response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model="openai/gpt-oss-120b",
             max_tokens=600,
             messages=[{"role": "user", "content": prompt}]
         )

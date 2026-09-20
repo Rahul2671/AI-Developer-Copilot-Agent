@@ -123,7 +123,7 @@ def ask_with_tools(project_id, question, max_iterations=5):
     for _ in range(max_iterations):
         try:
             response = client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
+                model="openai/gpt-oss-120b",
                 max_tokens=800,
                 messages=messages,
                 tools=TOOLS,
