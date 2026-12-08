@@ -7,6 +7,7 @@ def get_collection(project_id):
     return client.get_or_create_collection(name=project_id)
 
 
+
 def add_chunks(project_id, chunks):
     collection = get_collection(project_id)
 
@@ -15,8 +16,11 @@ def add_chunks(project_id, chunks):
             "No supported source code files were found in the uploaded repository."
         )
 
-    collection.add(
-        ids=[c["id"] for c in chunks],
+    new_ids = [c["id"] for c in chunks]
+
+    # Insert new chunks or update chunks with existing IDs.
+    collection.upsert(
+        ids=new_ids,
         documents=[c["text"] for c in chunks],
         metadatas=[
             {
@@ -29,6 +33,14 @@ def add_chunks(project_id, chunks):
             for c in chunks
         ],
     )
+
+    # Remove outdated chunks that are no longer present.
+    existing_ids = collection.get()["ids"]
+    stale_ids = list(set(existing_ids) - set(new_ids))
+
+    if stale_ids:
+        collection.delete(ids=stale_ids)
+
 
 
 def search_chunks(project_id, query, top_k=5):

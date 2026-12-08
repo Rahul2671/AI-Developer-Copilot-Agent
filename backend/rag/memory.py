@@ -1,18 +1,22 @@
 import os
 import json
+from services.project_validation import validate_project_id
 
 MEMORY_DIR = "data/conversations"
-MAX_TURNS = 10  # keep last 10 exchanges (20 messages) per project
+MAX_TURNS = 10
 
 
 def _memory_path(project_id):
-    return f"{MEMORY_DIR}/{project_id}.json"
+    validate_project_id(project_id)
+    return os.path.join(MEMORY_DIR, f"{project_id}.json")
 
 
 def get_history(project_id):
     path = _memory_path(project_id)
+
     if not os.path.exists(path):
         return []
+
     try:
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
@@ -22,6 +26,7 @@ def get_history(project_id):
 
 def append_turn(project_id, question, answer):
     os.makedirs(MEMORY_DIR, exist_ok=True)
+
     history = get_history(project_id)
     history.append({"role": "user", "content": question})
     history.append({"role": "assistant", "content": answer})
@@ -33,5 +38,6 @@ def append_turn(project_id, question, answer):
 
 def clear_history(project_id):
     path = _memory_path(project_id)
+
     if os.path.exists(path):
         os.remove(path)

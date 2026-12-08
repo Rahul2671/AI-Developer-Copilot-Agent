@@ -135,7 +135,8 @@ Return ONLY valid JSON.
     try:
         response = client.chat.completions.create(
             model="openai/gpt-oss-120b",
-            max_tokens=800,
+            max_tokens=2500,
+            response_format={"type": "json_object"},
             messages=[
                 {
                     "role":"system",

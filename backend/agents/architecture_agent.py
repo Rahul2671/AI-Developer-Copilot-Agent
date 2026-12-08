@@ -3,6 +3,8 @@ from dotenv import load_dotenv
 from groq import Groq
 from rag.retriever import get_project_files
 from rag.architecture import build_tech_stack, build_folder_summary, detect_entry_points
+from pathlib import PurePosixPath, PureWindowsPath
+from services.project_validation import validate_project_id
 
 load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
@@ -61,26 +63,58 @@ Keep it concise and accurate to what's actually shown above -- do not invent com
 
 
 def explain_folder(project_id, folder_path):
-    files_data = get_project_files(project_id)
-    normalized = folder_path.rstrip("/")
-    matches = [f for f in files_data if os.path.dirname(f["path"]) == normalized]
+    validate_project_id(project_id)
 
-    if not matches:
+    if not isinstance(folder_path, str) or not folder_path.strip():
+        return {"error": "Invalid folder path."}
+
+    normalized = folder_path.strip().replace("\\", "/").rstrip("/") or "."
+    folder = PurePosixPath(normalized)
+
+    if (
+        folder.is_absolute()
+        or PureWindowsPath(normalized).is_absolute()
+        or PureWindowsPath(normalized).drive
+        or ".." in folder.parts
+        or ":" in normalized
+    ):
         return {
-            "folder": folder_path,
-            "explanation": "No files found in this folder. Check the exact folder path from the folder list.",
+            "error": "Invalid folder path. Access outside the project is not allowed."
         }
 
+    files_data = get_project_files(project_id)
+
+    valid_folders = {
+        PurePosixPath(f["path"]).parent.as_posix()
+        for f in files_data
+    }
+
+    if normalized not in valid_folders:
+        return {
+            "folder": normalized,
+            "explanation": (
+                "No files found in this folder. "
+                "Check the exact folder path from the folder list."
+            ),
+        }
+
+    matches = [
+        f for f in files_data
+        if PurePosixPath(f["path"]).parent.as_posix() == normalized
+    ]
+
     previews = []
+
     for f in matches:
         preview_lines = f["content"].splitlines()[:40]
         preview = "\n".join(preview_lines)
         previews.append(f"### {f['path']}\n{preview}")
+
     combined = "\n\n".join(previews)
 
     prompt = f"""You are a senior developer explaining a folder to a teammate.
 
-Folder: {folder_path}
+Folder: {normalized}
 Files in this folder (each shown with a preview of its first lines):
 
 {combined}
@@ -94,11 +128,15 @@ For each file, write ONE short line describing its purpose. Then write a 2-3 sen
             messages=[{"role": "user", "content": prompt}]
         )
         explanation = response.choices[0].message.content
+
     except Exception:
-        explanation = f"[LLM unavailable — showing raw folder contents]\n\n{combined[:1200]}"
+        explanation = (
+            f"[LLM unavailable — showing raw folder contents]\n\n"
+            f"{combined[:1200]}"
+        )
 
     return {
-        "folder": folder_path,
+        "folder": normalized,
         "explanation": explanation,
         "file_count": len(matches),
     }

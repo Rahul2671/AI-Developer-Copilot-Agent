@@ -69,7 +69,28 @@ def search_codebase(project_id, query, top_k=10):
 def get_file_chunks(project_id, file_path):
     _require_indexed(project_id)
 
-    results = search_by_file(project_id, file_path)
+    if not isinstance(file_path, str) or not file_path.strip():
+        raise ValueError("Invalid file path.")
+
+    normalized_path = file_path.replace("\\", "/").strip()
+
+    if (
+        normalized_path.startswith("/")
+        or ".." in normalized_path.split("/")
+        or ":" in normalized_path
+    ):
+        raise ValueError("Invalid file path.")
+
+    indexed_files = list_indexed_files(project_id)
+
+    if normalized_path not in indexed_files:
+        raise ValueError(
+            "File not found in the indexed project. "
+            "Use an exact path from the indexed file list."
+        )
+
+    results = search_by_file(project_id, normalized_path)
+
     documents = results.get("documents", [])
     metadatas = results.get("metadatas", [])
 
@@ -84,6 +105,7 @@ def get_file_chunks(project_id, file_path):
         }
         for doc, meta in zip(documents, metadatas)
     ]
+
     chunks.sort(key=lambda c: c["start_line"])
     return chunks
 

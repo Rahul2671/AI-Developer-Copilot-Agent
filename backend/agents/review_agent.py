@@ -1,30 +1,50 @@
 import os
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from dotenv import load_dotenv
 from groq import Groq
+from services.project_validation import validate_project_id
 
 load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 
 def review_file(project_id, file_path):
-    if not os.path.isabs(file_path):
-        file_path = os.path.join(
-            "data",
-            "projects",
-            project_id,
-            "extracted",
-            file_path
-        )
-    if not os.path.exists(file_path):
-        return {
-            "error": f"File not found: {file_path}"
-        }
+    validate_project_id(project_id)
+
+    if not isinstance(file_path, str) or not file_path.strip():
+        return {"error": "Invalid file path."}
+
+    normalized_path = file_path.strip().replace("\\", "/")
+    relative_path = PurePosixPath(normalized_path)
+
+    if (
+        relative_path.is_absolute()
+        or PureWindowsPath(normalized_path).is_absolute()
+        or PureWindowsPath(normalized_path).drive
+        or ".." in relative_path.parts
+        or ":" in normalized_path
+    ):
+        return {"error": "Invalid file path. Access outside the project is not allowed."}
+
+    project_root = (
+        Path("data") / "projects" / project_id / "extracted"
+    ).resolve()
+
+    target_file = (project_root / Path(*relative_path.parts)).resolve()
 
     try:
-        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+        target_file.relative_to(project_root)
+    except ValueError:
+        return {"error": "Access outside the project is not allowed."}
+
+    if not target_file.exists() or not target_file.is_file():
+        return {"error": f"File not found in project: {normalized_path}"}
+
+    try:
+        with open(target_file, "r", encoding="utf-8", errors="ignore") as f:
             content = f.read()
-    except FileNotFoundError:
-        return {"error": "File not found"}
+    except OSError:
+        return {"error": "Unable to read the requested file."}
 
     prompt = f"""
 You are an experienced Staff Software Engineer performing a professional code review.
@@ -32,7 +52,7 @@ You are an experienced Staff Software Engineer performing a professional code re
 Review ONLY the code below.
 
 File:
-{file_path}
+{normalized_path}
 
 Source Code:
 {content}
@@ -43,14 +63,14 @@ Instructions:
 - Do NOT invent problems.
 - Ignore formatting/style unless it affects maintainability.
 - Focus on:
-  • Bugs
-  • Security vulnerabilities
-  • Performance issues
-  • Error handling
-  • Code smells
-  • Maintainability
-  • Scalability
-  • Best practices
+  - Bugs
+  - Security vulnerabilities
+  - Performance issues
+  - Error handling
+  - Code smells
+  - Maintainability
+  - Scalability
+  - Best practices
 
 For every issue provide:
 
@@ -71,7 +91,7 @@ Recommended fix:
 Code example (only if useful):
 (short snippet)
 
-If the code is already good, explicitly say
+If the code is already good, explicitly say:
 
 "No significant issues found."
 
@@ -91,11 +111,13 @@ List the three most important improvements developers should implement first.
             messages=[{"role": "user", "content": prompt}]
         )
         review = response.choices[0].message.content
+
     except Exception as e:
         review = (
             "The AI reviewer is currently unavailable.\n\n"
-            "The file was successfully loaded, but the review model could not generate an analysis.\n\n"
+            "The file was successfully loaded, but the review model "
+            "could not generate an analysis.\n\n"
             f"Reason: {str(e)}"
         )
 
-    return {"file": file_path, "review": review}
+    return {"file": normalized_path, "review": review}

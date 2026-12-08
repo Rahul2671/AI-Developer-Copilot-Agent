@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
 from rag.retriever import search_codebase, get_indexed_files
+from services.project_validation import validate_project_id
 
 router = APIRouter()
 
@@ -13,10 +14,18 @@ class SearchRequest(BaseModel):
 
 @router.post("/")
 def search(request: SearchRequest):
-    results = search_codebase(request.project_id, request.query, request.top_k)
+    validate_project_id(request.project_id)
+
+    results = search_codebase(
+        request.project_id,
+        request.query,
+        request.top_k
+    )
+
     return {"results": results}
 
 
 @router.get("/files/{project_id}")
 def files(project_id: str):
+    validate_project_id(project_id)
     return {"files": get_indexed_files(project_id)}
